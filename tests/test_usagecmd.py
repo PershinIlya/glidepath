@@ -96,6 +96,9 @@ class Fetch(TempHome):
         self.assertIn("trust", msg)
         self.assertIn(config.home(), msg)
         self.assertEqual(self.samples(), [(0,)])
+        # Claude Code 2.1.329 says "Estimated cost".
+        ok, msg = self.read_usage(spend.replace("Total cost:", "Estimated cost:"))
+        self.assertIn("shows spend, not plan limits", msg)
 
     def test_due_runs_at_most_every_so_many_minutes(self):
         self.assertFalse(usagecmd.due(self.st, NOW, 0))

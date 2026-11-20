@@ -29,7 +29,7 @@ LINE = re.compile(r"^\s*Current (session|week \(all models\)):\s*([0-9]+(?:\.[0-
                   r"(?:\s+\S+\s+resets\s+(\S[^()]*?)\s*\(([^()]+)\))?\s*$")
 LONGEST = 300  # longer lines are not /usage's: never fed to the pattern
 # What /usage prints instead of the plan's limits (fetch).
-COST = re.compile(r"^\s*Total cost:\s*\$", re.M)
+COST = re.compile(r"^\s*(?:Total|Estimated) cost:\s*\$", re.M)  # "Estimated" from 2.1.329
 # "Oct 17 at 6:20pm" (2.1.302), "Oct 19, 2:59pm" (2.1.303), or the time alone.
 WHEN = re.compile(r"^(?:([A-Z][a-z]{2})\s+(\d{1,2})(?:,|\s+at)\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)$", re.I)
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
