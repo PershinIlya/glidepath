@@ -120,6 +120,29 @@ class Show(TempHome):
         self.assertTrue(lines[0].startswith("15% · 30% | image="), lines[0])
         self.assertEqual(self.st.db.execute("SELECT COUNT(*) FROM samples").fetchone()[0], count)
 
+    def test_a_fetch_that_got_no_plan_limits_says_what_to_do(self):
+        from glidepath import usagecmd
+
+        cfg = dict(self.cfg, fetch_usage_min=10)
+        self.known("s1")
+        self.feed(MON + H, five=(10, int(MON + 4 * H)), week=(30, int(MON + 5 * D)))
+        self.st.meta_set("usage_cmd_tried_at", MON + 2 * D)  # not due: the note is the one kept
+        self.st.meta_set("usage_cmd_note", usagecmd.SPEND + ": Claude Code shows them only in a folder it trusts")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch("time.time", return_value=MON + 2 * D + 60):
+            menubar.show(cfg)
+        lines = out.getvalue().splitlines()
+        self.assertTrue(lines[0].endswith(" color=" + menubar.TONE["warning"]), lines[0])  # old numbers
+        self.assertIn("No plan limits from Claude Code: run claude, then /login with your Claude subscription"
+                      " | size=11 color=" + menubar.TONE["warning"], lines)
+        self.st.meta_set("usage_cmd_note", None)  # a fetch that worked since: no note
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch("time.time", return_value=MON + 2 * D + 60):
+            menubar.show(cfg)
+        self.assertFalse(any("/login" in line for line in out.getvalue().splitlines()))
+        self.assertEqual(usagecmd.menu_note("claude not found"), "/usage: claude not found")
+        self.assertIsNone(usagecmd.menu_note(None))
+
     def test_no_database_yet_is_waiting(self):
         self.st.close()
         os.remove(os.path.join(self.dir, "tempo.db"))

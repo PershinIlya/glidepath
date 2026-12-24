@@ -29,6 +29,7 @@ LINE = re.compile(r"^\s*Current (session|week \(all models\)):\s*([0-9]+(?:\.[0-
                   r"(?:\s+\S+\s+resets\s+(\S[^()]*?)\s*\(([^()]+)\))?\s*$")
 LONGEST = 300  # longer lines are not /usage's: never fed to the pattern
 # What /usage prints instead of the plan's limits (fetch).
+SPEND = "claude -p /usage shows spend, not plan limits"
 COST = re.compile(r"^\s*(?:Total|Estimated) cost:\s*\$", re.M)  # "Estimated" from 2.1.329
 # "Oct 17 at 6:20pm" (2.1.302), "Oct 19, 2:59pm" (2.1.303), or the time alone.
 WHEN = re.compile(r"^(?:([A-Z][a-z]{2})\s+(\d{1,2})(?:,|\s+at)\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)$", re.I)
@@ -111,7 +112,7 @@ def fetch(now=None, run=None):
         # /usage showed the session's spend. Seen on a Windows machine,
         # signed in with Max: claude -p asks for the plan's limits only in a folder
         # it trusts, and this runs in GLIDEPATH_HOME. Or an API-key login.
-        return False, ("claude -p /usage shows spend, not plan limits: Claude Code shows them only in a folder "
+        return False, (SPEND + ": Claude Code shows them only in a folder "
                        "it trusts. Run claude once in %s and choose \"Yes, I trust this folder\" (or sign in "
                        "with your Claude subscription: /login)" % config.home())
     lines = [line.strip() for line in (text or "").splitlines() if line.strip().startswith("Current ")]
@@ -164,6 +165,17 @@ def main(args):
     ok, msg = run_now()
     print(("Recorded " if ok else "glidepath fetch: ") + msg)
     return 0 if ok else 1
+
+
+def menu_note(msg):
+    """The menu bar's line for a fetch that failed (`msg`), or None: for the
+    spend case, what to do, since it is nearly always a terminal claude signed
+    in another way than the subscription (seen twice on the same Mac)."""
+    if not msg:
+        return None
+    if msg.startswith(SPEND):
+        return "No plan limits from Claude Code: run claude, then /login with your Claude subscription"
+    return "/usage: " + msg
 
 
 def run_now(now=None):

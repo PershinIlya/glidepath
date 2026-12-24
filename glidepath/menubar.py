@@ -63,6 +63,8 @@ def lines(ws, updated, now, cfg, checked=None, note=None):
             part += " " + p["narrow_pre"] + p["num"] + p["narrow"]
         parts.append(part)
     color = title_color(ws, stale or waiting)
+    if note and (stale or waiting):  # old numbers because /usage fails: the note says what to do
+        color = TONE["warning"]
     pic = "image=%s,%s width=24 height=18" % (menuart.icon(ws, False), menuart.icon(ws, True))
     title = ("" if waiting else " · ".join(parts)) + " | " + pic + (" color=" + color if color else "")
     foot = []
@@ -221,6 +223,8 @@ def text_lines(ws, updated, now, cfg, checked=None, note=None):
     else:
         title = " · ".join(title_parts)
         color = title_color(ws, stale)
+        if note and stale:
+            color = TONE["warning"]
         if color:
             title += " | color=%s" % color
     out = [title, "---"]
@@ -267,7 +271,7 @@ def show(cfg):
         if st is not None and usagecmd.due(st, now, every):
             st.close()
             ok, msg = usagecmd.run_now(now)
-            note = None if ok else "/usage: " + msg
+            note = None if ok else usagecmd.menu_note(msg)
             st = _open()
         checked = None
         if st is None:
@@ -281,6 +285,8 @@ def show(cfg):
 
                     chart.attach(st, v5, vw, now, cfg)
                 checked = st.meta_get("usage_cmd_ok_at") if every else None
+                if every and note is None:  # a fetch that failed earlier, or in a band's run, says so too
+                    note = usagecmd.menu_note(st.meta_get("usage_cmd_note"))
                 ws, updated = band.windows(v5, vw, now), band.updated(v5, vw)
                 if cfg.get("menubar", {}).get("notify", True):
                     notify(st, ws, max([t for t in (updated, checked) if t] or [0]), now)
