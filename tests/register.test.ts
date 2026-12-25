@@ -94,7 +94,9 @@ function band(surface: RenderSurface): MountTarget {
     surface,
     viewport: { columns: 120, rows: 40, isFullscreen: false },
     props: {
+      rows: [],
       hasSurvey: false,
+      isCollapsed: false,
       isWorking: false,
       maxRows: 5,
       bodyColumns: 115,
@@ -1049,6 +1051,14 @@ test('log lines a failed run did not take go with the next one', async ($, on) =
   expect(logOf(runs.length - 1)).toEqual(tried)
   await clock.advance(60_000)
   expect(logOf(runs.length - 1)).toEqual([])
+})
+
+test('in the claude that glidepath fetch runs for /usage, the band runs nothing', async ($, on) => {
+  const { runs, clock } = stub(on, { env: { HOME: '/home/u', GLIDEPATH_USAGE_RUN: '1' } })
+  await $.session.start(start('desktop'))
+  await clock.advance(1)
+  await clock.advance(60_000)
+  expect(runs.length).toBe(0)
 })
 
 test('a pinned clone that is gone: the CLI beside the module, with the pinned Python', async ($, on) => {

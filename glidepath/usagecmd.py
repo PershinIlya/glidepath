@@ -31,14 +31,16 @@ LONGEST = 300  # longer lines are not /usage's: never fed to the pattern
 # What /usage prints instead of the plan's limits (fetch).
 SPEND = "claude -p /usage shows spend, not plan limits"
 COST = re.compile(r"^\s*(?:Total|Estimated) cost:\s*\$", re.M)  # "Estimated" from 2.1.329
-# "Oct 17 at 6:20pm" (2.1.302), "Oct 19, 2:59pm" (2.1.303), or the time alone.
-WHEN = re.compile(r"^(?:([A-Z][a-z]{2})\s+(\d{1,2})(?:,|\s+at)\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)$", re.I)
+# "Oct 17 at 6:20pm" (2.1.302), "Oct 19, 2:59pm" (2.1.303), "Jan 1, 2027 at 6am"
+# (2.1.330, a reset in the next year), or the time alone.
+WHEN = re.compile(r"^(?:([A-Z][a-z]{2})\s+(\d{1,2})(?:,\s+(\d{4}))?(?:,|\s+at)\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)$",
+                  re.I)
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 WINDOW = {"session": config.FIVE_HOUR, "week (all models)": config.SEVEN_DAY}
 
 
 def reset_epoch(text, tz_name, now):
-    """Epoch seconds of "Oct 17 at 6:20pm" (or "6:20pm") in the IANA zone,
+    """Epoch seconds of "Oct 17 at 6:20pm" (or "Jan 1, 2027 at 6am", or "6:20pm") in the IANA zone,
     the next such time after now (within 8 days); None if it does not read."""
     m = WHEN.match(text.strip())
     if not m:
@@ -49,13 +51,15 @@ def reset_epoch(text, tz_name, now):
         tz = ZoneInfo(tz_name)
     except Exception:  # Python 3.8 has no zoneinfo; a wrong zone would move the window by hours
         return None
-    mon, day, hour, minute, ampm = m.groups()
+    mon, day, year, hour, minute, ampm = m.groups()
     hour = int(hour) % 12 + (12 if ampm.lower() == "pm" else 0)
     minute = int(minute or 0)
     here = datetime.datetime.fromtimestamp(now, tz)
     for add in range(0, 9):
         d = here.date() + datetime.timedelta(days=add)
         if mon and (d.month != MONTHS.index(mon.lower()) + 1 or d.day != int(day)):
+            continue
+        if year and d.year != int(year):
             continue
         at = datetime.datetime(d.year, d.month, d.day, hour, minute, tzinfo=tz).timestamp()
         if at > now - 60:
@@ -76,6 +80,9 @@ def parse(text, now):
     return out
 
 
+# Set for the claude that answers /usage: it loads the mod too, which has
+# nothing to draw there and must not start a run (or a fetch) of its own.
+USAGE_RUN_ENV = "GLIDEPATH_USAGE_RUN"
 # What marks a process as running inside a Claude Code session: a nested
 # `claude` refuses to start, or takes it for its own.
 SESSION_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "GLIDEPATH_HOME")
@@ -99,6 +106,7 @@ def fetch(now=None, run=None):
     try:
         if run is None:
             env = {k: v for k, v in os.environ.items() if k not in SESSION_ENV}
+            env[USAGE_RUN_ENV] = "1"  # the band in that session stays idle (hooks/register.tsx)
             # Claude Code writes UTF-8 to a pipe; Windows' default (cp1252) read its "·" as "Â·".
             p = subprocess.run([exe, "-p", "/usage"], capture_output=True, encoding="utf-8", errors="replace",
                                timeout=TIMEOUT_S, cwd=config.home(), env=env)
@@ -123,7 +131,14 @@ def fetch(now=None, run=None):
         return False, "could not read the usage from claude -p /usage" + (": " + last[0][:120] if last else "")
     payload_rl = {w: {"used_percentage": u, "resets_at": r} for w, (u, r) in readings.items()}
     record(payload_rl, now)
-    return True, ", ".join("%s %g%%" % (config.LABEL[w], u) for w, (u, _) in sorted(readings.items()))
+    got = ", ".join("%s %g%%" % (config.LABEL[w], u) for w, (u, _) in sorted(readings.items()))
+    # A window /usage names but that did not read (its reset in a new format,
+    # as "Jan 1, 2027 at 6am" was): said, not left to look like no data.
+    missed = [line for line in lines if LINE.match(line) and WINDOW.get(LINE.match(line).group(1)) not in readings
+              and LINE.match(line).group(1) in WINDOW]
+    if missed:
+        return False, "recorded %s; could not read: %s" % (got, missed[0][:120])
+    return True, got
 
 
 def record(rate_limits, now):

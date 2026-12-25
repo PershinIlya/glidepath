@@ -215,6 +215,7 @@ async function findPython($: EngineInterface, entry: string, windows: boolean) {
   const os = windows ? 'windows' : 'posix'
   for (const probe of PROBES[os]) {
     const [python, ...pre] = probe
+    if (python === undefined) continue
     const args = [...pre, ...PROBE_ARGS[os]]
     try {
       const result = await $.process.run([python, ...args, entry, '--version'], { timeoutMs: PROBE_TIMEOUT_MS })
@@ -673,6 +674,8 @@ export function age(updated: number | null | undefined, now: number | undefined)
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
+    // The claude that `glidepath fetch` runs for /usage: nothing to draw, no run of its own.
+    if (await $.env.get('GLIDEPATH_USAGE_RUN')) return started
     $.clock.after(0, () => {
       void (async () => trace($, `start: surfaces ${await surfacesOf($)}`))()
     })

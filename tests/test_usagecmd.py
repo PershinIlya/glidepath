@@ -55,6 +55,14 @@ class Parse(unittest.TestCase):
         self.assertEqual(usagecmd.reset_epoch("6am", "Asia/Dubai", NOW),
                          usagecmd.reset_epoch("Oct 18 at 6am", "Asia/Dubai", NOW))  # the next 6am
         self.assertIsNone(usagecmd.reset_epoch("tomorrow", "Asia/Dubai", NOW))
+        # Claude Code 2.1.330, a week that resets in the next year: the year is written.
+        dec25 = 1798171200.0  # 2026-12-25 08:00 in Tbilisi (04:00 UTC)
+        jan1 = 1798768800  # 2027-01-01 06:00 in Tbilisi
+        self.assertEqual(usagecmd.reset_epoch("Jan 1, 2027 at 6am", "Asia/Tbilisi", dec25), jan1)
+        self.assertIsNone(usagecmd.reset_epoch("Jan 1, 2026 at 6am", "Asia/Tbilisi", dec25))  # a year gone
+        text = ("Current session: 85% used · resets Dec 25 at 12:30pm (Asia/Tbilisi)\n"
+                "Current week (all models): 22% used · resets Jan 1, 2027 at 6am (Asia/Tbilisi)\n")
+        self.assertEqual(usagecmd.parse(text, dec25)[config.SEVEN_DAY], (22.0, jan1))
         self.assertIsNone(usagecmd.reset_epoch("6am", "Not/AZone", NOW))
         self.assertEqual(usagecmd.parse("Current session: 11% used\nsomething else\n", NOW), {})
 
@@ -80,6 +88,15 @@ class Fetch(TempHome):
         ok, msg = self.read_usage("Current session: 18% used · resets in a while (Europe/Berlin)\n")
         self.assertEqual((ok, msg), (False, "could not read the reset time in /usage: Current session: 18% used · "
                                             "resets in a while (Europe/Berlin)"))
+
+    @needs_zones
+    def test_a_window_it_cannot_read_is_said_and_the_other_kept(self):
+        text = OUTPUT.replace("resets Oct 23 at 6am (Asia/Dubai)\nCurrent week (Fable)",
+                              "resets on the 23rd (Asia/Dubai)\nCurrent week (Fable)")
+        ok, msg = self.read_usage(text)
+        self.assertFalse(ok)  # kept for the menu bar's note
+        self.assertTrue(msg.startswith("recorded 5h 11%; could not read: Current week (all models): 20% used"), msg)
+        self.assertEqual(self.samples("window"), [(config.FIVE_HOUR,)])
 
     def test_a_failure_records_nothing(self):
         self.assertEqual(self.read_usage("Error: not logged in", rc=1)[0], False)
@@ -184,5 +201,6 @@ class Background(TempHome):
         self.assertFalse(ok)
         self.assertNotIn("CLAUDECODE", seen)
         self.assertNotIn("CLAUDE_CODE_ENTRYPOINT", seen)
+        self.assertEqual(seen.get(usagecmd.USAGE_RUN_ENV), "1")  # its band stays idle
         self.assertEqual(seen.get("CLAUDE_CONFIG_DIR"), "/x")
         self.assertEqual(seen["encoding"], "utf-8")  # whatever the system's code page
