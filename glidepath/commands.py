@@ -577,6 +577,9 @@ def cmd_doctor(args, cfg):
         results.append((level, what, detail))
 
     add("ok", "glidepath %s" % _version(), "repo %s" % install.repo_root())
+    from . import update
+
+    update.doctor(add)
     home_err = None
     try:
         config.home()

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.1 (2026-12)
+
+- `glidepath update` brings an install from a clone up to date in one
+  command: the clone to GitHub's `main` (fast-forward only), SwiftBar plugins
+  of earlier names removed, `install --apply` from the new code.
+- `glidepath doctor` says when the clone is off `main` or behind it, when an
+  old SwiftBar plugin is left, and when SwiftBar is not running.
+- The menu bar says what to do when `/usage` gives no plan limits (a terminal
+  `claude` signed in another way than the subscription), and names a line of
+  `/usage` it cannot read instead of dropping that window quietly.
+- A week that resets in the next year reads again: Claude Code writes its
+  reset with the year ("Jan 1, 2027 at 6am").
+- The `claude` that the `/usage` fetch runs no longer starts a band run of its
+  own.
+
 ## 0.2.0 (2026-10)
 
 pacer is now **glidepath**. Four other tools in the same niche were called

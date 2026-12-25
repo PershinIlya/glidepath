@@ -14,7 +14,8 @@ Commands, configuration, what glidepath keeps, and how fast it is. Tests are in
 | `glidepath check [--min-free X] [--tail 5h=60m,week=2d] [--max-age 30m]` | for a future scavenger: exit 0 and JSON when there is quota to harvest now, else exit 1; data older than `--max-age` is a no-go, and heartbeats do not count as data; so is a 5h window whose burn rate is not known yet (its leftover is unknown); spare quota is measured against each window's target (`spare` in the JSON), so a window at or above a target below 100, or one that should slow down, is never harvestable; `--min-free` is clamped to 0 to 100 like `min_free`, and a leftover counts only when it is at least that and more than 0 |
 | `glidepath bootstrap [--days N] [--dry-run]` | rebuild the profile prior from transcripts |
 | `glidepath install` / `uninstall` | see above; dry run unless `--apply` |
-| `glidepath doctor` | interpreter, database, settings wiring, mod, last samples, last line and the raw rate limits it came from, rate-limit kinds seen; on Windows, the shell Claude Code runs the status line in and whether the command suits it |
+| `glidepath update` | bring the clone to GitHub's `main` (fast-forward only), remove SwiftBar plugins of earlier names, run `install --apply`; the one command that goes to the network (git) |
+| `glidepath doctor` | the clone's branch and whether it is behind, old SwiftBar plugins, SwiftBar running; interpreter, database, settings wiring, mod, last samples, last line and the raw rate limits it came from, rate-limit kinds seen; on Windows, the shell Claude Code runs the status line in and whether the command suits it |
 | `glidepath fetch [--every MIN]` | ask Claude Code's `/usage` for the account's levels now, or from now on every MIN minutes (0: never) |
 | `glidepath menubar [--install|--uninstall]` | the band in the macOS menu bar (SwiftBar) |
 | `glidepath config [show|init|path]` | effective configuration |

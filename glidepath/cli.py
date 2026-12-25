@@ -49,6 +49,8 @@ def build_parser():
             s.add_argument("--bin-dir", default=None, help="also write a `glidepath` launcher here, e.g. ~/.local/bin")
             s.add_argument("--no-bootstrap", action="store_true", help="skip building the profile prior from transcripts")
 
+    sub.add_parser("update", help="bring the clone to origin's main, reinstall, remove plugins of earlier names")
+
     s = sub.add_parser("doctor", help="check interpreter, database, settings, mod, sample age")
     s.add_argument("--settings", default=None)
     s.add_argument("--json", action="store_true")
@@ -111,6 +113,13 @@ def main(argv):
 
         try:
             return install.install(args) if args.cmd == "install" else install.uninstall(args)
+        except config.HomeError as e:
+            return refused(e)
+    if args.cmd == "update":
+        from . import update
+
+        try:
+            return update.main(args)
         except config.HomeError as e:
             return refused(e)
     if args.cmd == "fetch":

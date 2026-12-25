@@ -1,7 +1,7 @@
 {
   "name": "glidepath",
   "displayName": "glidepath",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Know if your Claude Code usage will last until the reset: the 5-hour and weekly pace above the prompt",
   "author": {
     "name": "Ilia Pershin",

@@ -193,13 +193,19 @@ Nothing else: no shell profile, no hooks, no background service.
 ## Updating
 
 ```sh
-cd ~/Projects/glidepath
-git pull
-python3 bin/glidepath install --apply      # Windows: py -3 bin\glidepath install --apply
+glidepath update                           # Windows: py -3 bin\glidepath update, in the clone
 ```
 
+It brings the clone to GitHub's `main` (fast-forward only: changes of your
+own in the clone stop it, and a branch you were on is kept), removes SwiftBar
+plugins of glidepath's earlier names, and runs `install --apply` from the new
+code. It is the one glidepath command that goes to the network, through git.
 Then restart Claude Code (or `/reload-plugins`) and, with the menu bar,
 SwiftBar (`killall SwiftBar; open -a SwiftBar`).
+
+`glidepath doctor` says when an update is due: the clone on another branch
+than `main` or behind it (as of git's last fetch), an old SwiftBar plugin, or
+SwiftBar not running.
 
 ### From pacer or ctempo
 

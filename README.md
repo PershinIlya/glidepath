@@ -108,6 +108,9 @@ else too, let it ask Claude Code's own `/usage` every 10 minutes:
 `glidepath fetch --every 10` (once, run `claude` in `~/.glidepath` and choose "Yes,
 I trust this folder": Claude Code shows plan limits only in a trusted folder).
 
+**Updating.** `glidepath update` brings an install from a clone up to date
+and reinstalls it; `glidepath doctor` says when one is due.
+
 ## Uninstall
 
 The plugin alone: `/plugin uninstall glidepath`, then `/plugin marketplace
@@ -125,7 +128,8 @@ history stays in `~/.glidepath` (delete it if you want it gone).
 ## Privacy and safety
 
 - **glidepath never touches your Claude login**: no token, no Keychain item,
-  no credentials file. It makes no network requests of its own.
+  no credentials file. It makes no network requests of its own (`glidepath
+  update`, when you run it, uses git).
   It uses only the `rate_limits` Claude Code gives the status line and the
   mod, and, if you turn it on, what Claude Code's `/usage` prints: Claude
   Code makes that request with its own login.

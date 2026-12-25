@@ -79,6 +79,7 @@ def lines(ws, updated, now, cfg, checked=None, note=None):
         foot.append("%s | size=11 color=%s" % (clean(note), TONE["warning"]))
     if stale and not waiting and checked is None:
         foot.append("Readings come from Claude Code sessions on this Mac | size=11 color=%s" % DIM)
+        foot.append("To count other apps too: glidepath fetch --every 10 | size=11 color=%s" % DIM)
     out = [title, "---"]
     if waiting:
         out.append("Waiting for the first reading: start a Claude Code session | size=12")
